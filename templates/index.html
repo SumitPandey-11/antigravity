@@ -1,0 +1,243 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NutriGuide | Premium Health Assistant</title>
+    <!-- Popper & Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Fonts & Icons -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    <meta name="theme-color" content="#4CAF50">
+</head>
+<body>
+    <div id="app" class="mobile-container">
+        <!-- Toast Notification -->
+        <div id="toast">Message here</div>
+
+        <!-- Scanner Simulation -->
+        <div id="scanner" class="scanner-overlay">
+            <div class="scan-box">
+                <div class="scan-line"></div>
+            </div>
+            <p style="margin-top: 20px;">AI Scanning Food...</p>
+            <h2 id="scan-res" style="color: var(--primary);"></h2>
+        </div>
+
+        <main id="main-content">
+            <!-- Home Screen -->
+            <section id="screen-home" class="screen fade-in active">
+                <header class="header">
+                    <div class="header-top">
+                        <div class="user-greeting">
+                            <h1>Hello, <span id="display-name">Guest</span>! 👋</h1>
+                            <p id="current-date">Today, 14 April 2026</p>
+                        </div>
+                        <button id="theme-toggle" class="nav-item haptic" style="color: white;">
+                            <i class="material-icons-round">dark_mode</i>
+                        </button>
+                    </div>
+                </header>
+
+                <div class="card progress-card" style="margin-top: -30px;">
+                    <div class="progress-container">
+                        <svg class="progress-svg" viewBox="0 0 180 180">
+                            <circle class="bg" cx="90" cy="90" r="80"></circle>
+                            <circle class="fg" id="cal-progress" cx="90" cy="90" r="80"></circle>
+                        </svg>
+                        <div class="progress-text">
+                            <span class="val" id="cal-val">0</span>
+                            <span class="label">of <span id="cal-goal">2000</span> kcal</span>
+                        </div>
+                    </div>
+                    <div class="grid-2" style="text-align: center; margin-top: 20px; border-top: 1px solid rgba(0,0,0,0.05); padding-top: 15px;">
+                        <div>
+                            <span class="val" id="cal-left" style="font-weight: 700; color: var(--primary);">2000</span>
+                            <p style="font-size: 11px; color: var(--text-secondary);">REMAINING</p>
+                        </div>
+                        <div>
+                            <span class="val" id="streak-val" style="font-weight: 700; color: var(--accent-orange);">0</span>
+                            <p style="font-size: 11px; color: var(--text-secondary);">STREAK 🔥</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card glass-card">
+                    <div style="display: flex; align-items: center; gap: 10px; color: var(--accent-blue); margin-bottom: 15px;">
+                        <i class="material-icons-round">water_drop</i>
+                        <h3 style="font-size: 16px;">Hydration Tracker</h3>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <span id="water-val" style="font-weight: 600; font-size: 18px;">0 / 2500 ml</span>
+                        <button class="btn haptic" id="add-water" style="width: auto; padding: 8px 15px;">
+                            <i class="material-icons-round">add</i>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="card ai-card glass-card" style="border-left: 5px solid var(--accent-orange);">
+                    <div style="display: flex; align-items: center; gap: 8px; color: var(--accent-orange); margin-bottom: 8px;">
+                        <i class="material-icons-round">auto_awesome</i>
+                        <h3 style="font-size: 14px; font-weight: 600;">SMART SUGGESTION</h3>
+                    </div>
+                    <p id="ai-tip" style="font-size: 13px; color: var(--text-secondary);">Log your breakfast to unlock personalized AI insights for today.</p>
+                </div>
+            </section>
+
+            <!-- Meal Log Screen -->
+            <section id="screen-log" class="screen fade-in" style="display: none;">
+                <div class="header">
+                    <h1>Meal Logger</h1>
+                    <div style="margin-top: 15px; position: relative;">
+                        <input type="text" id="food-search" placeholder="Search foods (Egg, Chicken...)" style="padding-left: 45px;">
+                        <i class="material-icons-round" style="position: absolute; left: 15px; top: 14px; color: var(--text-secondary);">search</i>
+                    </div>
+                </div>
+
+                <div class="card" style="margin-top: -15px;">
+                    <div class="badge-container">
+                        <button class="badge active" data-meal="breakfast">Breakfast</button>
+                        <button class="badge" data-meal="lunch">Lunch</button>
+                        <button class="badge" data-meal="dinner">Dinner</button>
+                    </div>
+                </div>
+
+                <div id="search-results" style="padding: 0 15px;"></div>
+                
+                <h3 style="margin: 20px 15px 10px; font-size: 16px;">Today's Log</h3>
+                <div id="daily-log" style="padding: 0 15px;"></div>
+            </section>
+
+            <!-- Insights Screen -->
+            <section id="screen-insights" class="screen fade-in" style="display: none;">
+                <div class="header" style="padding-bottom: 60px;">
+                    <h1>Health Insights</h1>
+                </div>
+
+                <div class="card" style="margin-top: -40px; text-align: center;">
+                    <h3 style="font-size: 14px; color: var(--text-secondary); margin-bottom: 5px;">OVERALL HEALTH SCORE</h3>
+                    <div style="font-size: 48px; font-weight: 800; color: var(--primary);">
+                        <span id="health-score">0</span><small style="font-size: 16px; font-weight: 400; opacity: 0.6;">/100</small>
+                    </div>
+                    <p id="health-desc" style="font-size: 13px; margin-top: 5px;">Loading your profile data...</p>
+                </div>
+
+                <div class="card">
+                    <h3 style="font-size: 14px; margin-bottom: 15px;">WEEKLY CALORIE INTAKE</h3>
+                    <div class="chart-container">
+                        <canvas id="weeklyChart"></canvas>
+                    </div>
+                </div>
+
+                <div id="insight-cards" style="padding: 0 15px 100px;"></div>
+            </section>
+
+            <!-- Profile Screen -->
+            <section id="screen-profile" class="screen fade-in" style="display: none;">
+                <div class="header">
+                    <h1>User Profile</h1>
+                </div>
+
+                <div class="card" style="margin-top: -15px;">
+                    <img src="https://ui-avatars.com/api/?name=Nutri+User&background=4CAF50&color=fff&size=200" class="avatar-large" id="profile-avatar">
+                    <div style="text-align: center; margin-bottom: 20px;">
+                        <h2 id="prof-name">Nutri User</h2>
+                        <span id="prof-status" class="badge">Maintain</span>
+                    </div>
+
+                    <div class="grid-2">
+                        <div class="form-group">
+                            <label>Age</label>
+                            <input type="number" id="age" value="25">
+                        </div>
+                        <div class="form-group">
+                            <label>Gender</label>
+                            <select id="gender">
+                                <option value="M">Male</option>
+                                <option value="F">Female</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="grid-2">
+                        <div class="form-group">
+                            <label>Weight (kg)</label>
+                            <input type="number" id="weight" value="70">
+                        </div>
+                        <div class="form-group">
+                            <label>Height (cm)</label>
+                            <input type="number" id="height" value="175">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Activity Level</label>
+                        <select id="activity">
+                            <option value="1.2">Sedentary (Office job)</option>
+                            <option value="1.375">Lightly Active</option>
+                            <option value="1.55" selected>Moderately Active</option>
+                            <option value="1.725">Very Active</option>
+                            <option value="1.9">Extra Active (Athlete)</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Target Goal</label>
+                        <select id="goal">
+                            <option value="lose">Weight Loss</option>
+                            <option value="maintain" selected>Maintain Weight</option>
+                            <option value="gain">Gain Muscle</option>
+                        </select>
+                    </div>
+
+                    <button class="btn haptic" id="save-profile" style="margin-top: 10px;">
+                        <i class="material-icons-round">save</i>
+                        Update My Bio
+                    </button>
+                    
+                    <button class="btn btn-sec haptic" id="export-btn" style="margin-top: 15px;">
+                        <i class="material-icons-round">description</i>
+                        Export Health Report
+                    </button>
+
+                    <button class="btn haptic" id="reset-data" style="margin-top: 15px; background: var(--accent-red);">
+                        <i class="material-icons-round">delete_forever</i>
+                        Reset All History
+                    </button>
+                </div>
+            </section>
+        </main>
+
+        <!-- Fixed Action Button -->
+        <button id="scan-btn" class="btn haptic" style="position: fixed; bottom: 100px; right: 20px; width: 60px; height: 60px; border-radius: 20px; z-index: 50; box-shadow: var(--shadow-hover);">
+            <i class="material-icons-round" style="font-size: 28px;">camera_alt</i>
+        </button>
+
+        <!-- Bottom Navigation -->
+        <nav class="bottom-nav">
+            <button class="nav-item active haptic" data-screen="home">
+                <i class="material-icons-round">home</i>
+                <span>Home</span>
+            </button>
+            <button class="nav-item haptic" data-screen="log">
+                <i class="material-icons-round">restaurant</i>
+                <span>Meals</span>
+            </button>
+            <button class="nav-item haptic" data-screen="insights">
+                <i class="material-icons-round">analytics</i>
+                <span>Insights</span>
+            </button>
+            <button class="nav-item haptic" data-screen="profile">
+                <i class="material-icons-round">person</i>
+                <span>Profile</span>
+            </button>
+        </nav>
+    </div>
+
+    <!-- App Logic -->
+    <script src="{% static 'js/app.js' %}"></script>
+</body>
+</html>
